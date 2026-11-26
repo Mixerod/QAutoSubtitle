@@ -1,0 +1,1 @@
+export const LONG_CLIP_WARNING_SEC = 3600;
