@@ -140,7 +140,7 @@ async function handleLoad(id: number, modelId: ModelId): Promise<void> {
   env.useBrowserCache = true;
 
   const repo = MODEL_REPO[modelId];
-  const canWebGpu = await hasWebGpuAdapter();
+  const canWebGpu = self.name !== 'asr-wasm' && await hasWebGpuAdapter();
 
   if (canWebGpu) {
     try {

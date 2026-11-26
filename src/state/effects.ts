@@ -7,15 +7,37 @@ import type { EffectHandler } from './store';
 
 export function createEffects(transcriber: Transcriber): EffectHandler {
   let activeRunId = 0;
+  let decoder: AbortController | null = null;
+  let running = false;
+  let pending: (() => Promise<void>) | null = null;
+
+  const drain = async (): Promise<void> => {
+    if (running) return;
+    running = true;
+    try {
+      while (pending) {
+        const job = pending;
+        pending = null;
+        await job();
+      }
+    } finally {
+      running = false;
+    }
+  };
 
   return (action, getState, dispatch) => {
-    if (action.type === 'asr/cancel') {
+    if (action.type === 'asr/cancel' || action.type === 'video/loaded') {
+      decoder?.abort();
       activeRunId++;
+      pending = null;
       transcriber.cancel();
       return;
     }
 
     if (action.type === 'asr/start') {
+      decoder?.abort();
+      decoder = new AbortController();
+      const signal = decoder.signal;
       const runId = ++activeRunId;
       const state = getState();
       if (!state.videoFile) {
@@ -26,7 +48,9 @@ export function createEffects(transcriber: Transcriber): EffectHandler {
         return;
       }
 
-      void runAsrJob(runId, state, transcriber, dispatch, () => activeRunId);
+      transcriber.cancel();
+      pending = () => runAsrJob(runId, state, transcriber, dispatch, () => activeRunId, signal);
+      void drain();
     }
   };
 }
@@ -36,11 +60,12 @@ async function runAsrJob(
   state: AppState,
   transcriber: Transcriber,
   dispatch: (a: Action) => void,
-  getActiveRunId: () => number
+  getActiveRunId: () => number,
+  signal: AbortSignal
 ): Promise<void> {
   try {
     if (!state.videoFile) return;
-    const pcm = await decodeAudioTo16kMono(state.videoFile);
+    const pcm = await decodeAudioTo16kMono(state.videoFile, signal, state.duration);
     if (runId !== getActiveRunId()) return;
 
     await transcriber.load(state.modelId, (pct) => {
@@ -49,6 +74,7 @@ async function runAsrJob(
     });
     if (runId !== getActiveRunId()) return;
 
+    let reportedBackend = transcriber.backend;
     dispatch({
       type: 'asr/loaded',
       backend: transcriber.backend === 'unknown' ? 'wasm' : transcriber.backend,
@@ -66,6 +92,10 @@ async function runAsrJob(
             ...(ev.words ? { words: ev.words } : {}),
           });
         } else if (ev.type === 'progress') {
+          if (reportedBackend !== transcriber.backend && transcriber.backend !== 'unknown') {
+            reportedBackend = transcriber.backend;
+            dispatch({ type: 'asr/loaded', backend: transcriber.backend });
+          }
           const pct = ev.totalSec > 0 ? Math.min(100, Math.round((ev.processedSec / ev.totalSec) * 100)) : 0;
           dispatch({ type: 'asr/progress', pct });
         } else if (ev.type === 'done') {

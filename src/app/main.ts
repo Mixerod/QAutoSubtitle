@@ -22,7 +22,10 @@ if (root) {
   const store = createStore(undefined, effects);
   storeRef = store;
 
-  const autosave = createAutosave(new IndexedDbKvStore(), 500);
+  const storageFailed = (cause: unknown): void => {
+    store.dispatch({ type: 'video/error', error: new AppError('STORAGE_UNAVAILABLE', 'Storage failed', cause) });
+  };
+  const autosave = createAutosave(new IndexedDbKvStore(), 500, storageFailed);
   let restoring = true;
 
   void autosave.load().then((snapshot) => {
@@ -34,6 +37,7 @@ if (root) {
         savedAt: snapshot.savedAt,
       });
     }
+  }).catch(storageFailed).finally(() => {
     restoring = false;
   });
 
@@ -85,7 +89,7 @@ if (root) {
   const onClearStorage = (): void => {
     void autosave.clear().then(() => clearModelCache()).then(() => {
       store.dispatch({ type: 'storage/cleared' });
-    });
+    }).catch(storageFailed);
   };
 
   mountApp(root, store, {

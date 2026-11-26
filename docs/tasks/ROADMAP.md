@@ -17,3 +17,4 @@ Theo dõi tiến độ theo thứ tự bắt buộc **M0 → M5** (M6 tùy chọ
 
 ## Việc cần làm ngay tiếp theo
 1. Commit và push toàn bộ code lên repo public `https://github.com/Mixerod/QAutoSubtitle` (khi người dùng yêu cầu) để kích hoạt GitHub Pages deploy tự động.
+2. Audit hiệu năng sau M5 đã chạy 45 unit test, 7 E2E và build. Xem `docs/spikes/performance-audit.md` cho phạm vi đã đo.

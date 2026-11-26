@@ -20,7 +20,7 @@ export interface AutosaveController {
 
 function scheduleIdle(fn: () => void): void {
   if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-    (window as Window & { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(fn);
+    window.requestIdleCallback(fn, { timeout: 2000 });
   } else {
     setTimeout(fn, 0);
   }
@@ -28,29 +28,28 @@ function scheduleIdle(fn: () => void): void {
 
 export function createAutosave(
   store: KeyValueStore,
-  debounceMs = 500
+  debounceMs = 500,
+  onError?: (error: unknown) => void
 ): AutosaveController {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pending: { cues: readonly Cue[]; style: StyleConfig; onSaved?: (savedAt: number) => void } | null = null;
+  let generation = 0;
   let writeChain: Promise<void> = Promise.resolve();
 
-  const enqueueWrite = (
-    cues: readonly Cue[],
-    style: StyleConfig,
-    onSaved?: (savedAt: number) => void
-  ): Promise<void> => {
-    writeChain = writeChain.then(async () => {
-      const savedAt = Date.now();
-      const snapshot: AutosaveSnapshot = {
-        version: 1,
-        savedAt,
-        cues,
-        style,
-      };
-      await store.set(AUTOSAVE_KEY, snapshot);
-      onSaved?.(savedAt);
-    });
-    return writeChain;
+  const enqueue = (operation: () => Promise<void>): Promise<void> => {
+    const next = writeChain.then(operation);
+    writeChain = next.catch(() => undefined);
+    return next;
+  };
+
+  const writePending = async (ticket: number): Promise<void> => {
+    if (!pending || ticket !== generation) return;
+    const job = pending;
+    pending = null;
+    const savedAt = Date.now();
+    const snapshot: AutosaveSnapshot = { version: 1, savedAt, cues: job.cues, style: job.style };
+    await store.set(AUTOSAVE_KEY, snapshot);
+    if (ticket === generation) job.onSaved?.(savedAt);
   };
 
   return {
@@ -65,15 +64,14 @@ export function createAutosave(
     },
 
     scheduleSave(cues, style, onSaved): void {
+      const ticket = ++generation;
       pending = onSaved ? { cues, style, onSaved } : { cues, style };
       if (timer !== null) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;
-        const job = pending;
-        pending = null;
-        if (!job) return;
         scheduleIdle(() => {
-          void enqueueWrite(job.cues, job.style, job.onSaved);
+          if (ticket !== generation || !pending) return;
+          void enqueue(() => writePending(ticket)).catch(error => onError?.(error));
         });
       }, debounceMs);
     },
@@ -83,23 +81,19 @@ export function createAutosave(
         clearTimeout(timer);
         timer = null;
       }
-      if (pending) {
-        const job = pending;
-        pending = null;
-        await enqueueWrite(job.cues, job.style, job.onSaved);
-      } else {
-        await writeChain;
-      }
+      if (!pending) return writeChain;
+      const ticket = ++generation;
+      await enqueue(() => writePending(ticket));
     },
 
     async clear(): Promise<void> {
+      generation++;
       if (timer !== null) {
         clearTimeout(timer);
         timer = null;
       }
       pending = null;
-      writeChain = writeChain.then(() => store.remove(AUTOSAVE_KEY));
-      await writeChain;
+      await enqueue(() => store.remove(AUTOSAVE_KEY));
     },
   };
 }

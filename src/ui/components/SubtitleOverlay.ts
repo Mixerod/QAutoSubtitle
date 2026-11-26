@@ -1,4 +1,4 @@
-import { findCueAt, styleToCss } from '../../core';
+import { findCueAt, indexCueEnds, styleToCss } from '../../core';
 import type { Store } from '../../state';
 import { el } from '../dom';
 
@@ -11,6 +11,11 @@ export function createSubtitleOverlay(
     class: 'subtitle-overlay',
     'aria-hidden': 'true',
   }, textBox);
+
+  let cueEnds = indexCueEnds(store.getState().cuesHistory.present);
+  store.subscribe(s => s.cuesHistory.present, cues => {
+    cueEnds = indexCueEnds(cues);
+  });
 
   let rafId: number | null = null;
   let lastText = '';
@@ -46,7 +51,7 @@ export function createSubtitleOverlay(
       }
       return;
     }
-    const cue = findCueAt(s.cuesHistory.present, timeSec);
+    const cue = findCueAt(s.cuesHistory.present, timeSec, cueEnds);
     const nextText = cue ? cue.text : '';
     if (nextText !== lastText) {
       lastText = nextText;

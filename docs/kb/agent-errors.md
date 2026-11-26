@@ -25,3 +25,4 @@ _(Chưa có — dự án mới khởi tạo.)_
 
 - Đọc `.d.ts` trong `node_modules` trước khi viết code tích hợp `@huggingface/transformers` và `vite-plugin-singlefile`.
 - Chạy `tsc --noEmit` + Vitest ngay sau mỗi thay đổi ở `core/` trước khi nối lên `state/` và `ui/`.
+- 2026-11-26, M5. Khi đổi DP sang chỉ số đoạn, biến điểm bên trái trùng tên offset cột. TypeScript phát hiện trước khi bàn giao. Đã đổi tên và so traceback với ma trận tham chiếu.

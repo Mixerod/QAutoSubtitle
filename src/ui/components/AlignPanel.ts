@@ -85,7 +85,10 @@ export function createAlignPanel(store: Store): HTMLElement {
     actionsRow
   );
 
+  let renderFrame: number | null = null;
   const renderResults = (): void => {
+    if (renderFrame !== null) cancelAnimationFrame(renderFrame);
+    renderFrame = null;
     const res = store.getState().alignResult;
     tableWrap.innerHTML = '';
     if (!res || res.cues.length === 0) {
@@ -109,21 +112,27 @@ export function createAlignPanel(store: Store): HTMLElement {
       )
     );
     const tbody = el('tbody');
-    for (let i = 0; i < res.cues.length; i++) {
-      const cue = res.cues[i];
-      const st = res.matchStatus[i] ?? 'none';
-      if (!cue) continue;
-      tbody.append(
-        el(
-          'tr',
-          {},
-          el('td', { class: 'align-cell-text' }, cue.text),
-          el('td', { class: 'align-cell-time' }, formatTime(cue.start, 'human')),
-          el('td', { class: 'align-cell-time' }, formatTime(cue.end, 'human')),
-          el('td', { class: STATUS_CLASS[st] }, STATUS_LABEL[st])
-        )
-      );
-    }
+    let i = 0;
+    const appendRows = (): void => {
+      const end = Math.min(i + 64, res.cues.length);
+      for (; i < end; i++) {
+        const cue = res.cues[i];
+        const st = res.matchStatus[i] ?? 'none';
+        if (!cue) continue;
+        tbody.append(
+          el(
+            'tr',
+            {},
+            el('td', { class: 'align-cell-text' }, cue.text),
+            el('td', { class: 'align-cell-time' }, formatTime(cue.start, 'human')),
+            el('td', { class: 'align-cell-time' }, formatTime(cue.end, 'human')),
+            el('td', { class: STATUS_CLASS[st] }, STATUS_LABEL[st])
+          )
+        );
+      }
+      renderFrame = i < res.cues.length ? requestAnimationFrame(appendRows) : null;
+    };
+    appendRows();
     table.append(tbody);
     tableWrap.append(table);
     actionsRow.style.display = 'flex';

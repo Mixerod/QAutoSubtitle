@@ -15,14 +15,63 @@ function scoreTokens(a: DualToken, b: DualToken): number {
   return MISMATCH;
 }
 
+function crossingColumn(
+  script: readonly DualToken[], transcript: readonly DualToken[],
+  first: number, middle: number, last: number, left: number, right: number
+): number {
+  const width = right - left;
+  const scores = new Int32Array(width + 1);
+  const crossings = new Int32Array(width + 1);
+  for (let j = 1; j <= width; j++) scores[j] = -j;
+  for (let i = first; i < last; i++) {
+    let diagonal = scores[0] ?? 0;
+    let diagonalCross = 0;
+    scores[0] = first - i - 1;
+    const a = script[i];
+    for (let j = 1; j <= width; j++) {
+      const above = scores[j] ?? 0;
+      const aboveCross = crossings[j] ?? 0;
+      const b = transcript[left + j - 1];
+      const match = diagonal + (a && b ? scoreTokens(a, b) : MISMATCH);
+      const up = above + GAP;
+      const across = (scores[j - 1] ?? 0) + GAP;
+      const best = Math.max(match, up, across);
+      scores[j] = best;
+      if (i + 1 === middle) crossings[j] = j;
+      else if (i >= middle) crossings[j] = best === match ? diagonalCross : best === up ? aboveCross : crossings[j - 1] ?? 0;
+      diagonal = above;
+      diagonalCross = aboveCross;
+    }
+  }
+  return left + (crossings[width] ?? 0);
+}
+
 export function alignTokenSequences(
   scriptTokens: readonly DualToken[],
   transcriptTokens: readonly DualToken[]
 ): readonly (number | null)[] {
-  const m = scriptTokens.length;
-  const n = transcriptTokens.length;
-  if (m === 0) return [];
-  if (n === 0) return new Array<number | null>(m).fill(null);
+  const result = new Array<number | null>(scriptTokens.length).fill(null);
+  alignRange(scriptTokens, transcriptTokens, 0, scriptTokens.length, 0, transcriptTokens.length, result);
+  return result;
+}
+
+function alignRange(
+  scriptTokens: readonly DualToken[], transcriptTokens: readonly DualToken[],
+  first: number, last: number, left: number, right: number, result: (number | null)[]
+): void {
+  while (last > first && right > left && scriptTokens[last - 1]?.norm === transcriptTokens[right - 1]?.norm) {
+    result[--last] = --right;
+  }
+  const m = last - first;
+  const n = right - left;
+  if (!m || !n) return;
+  if (m > 1 && m * n > 50_000) {
+    const middle = first + Math.floor(m / 2);
+    const cut = crossingColumn(scriptTokens, transcriptTokens, first, middle, last, left, right);
+    alignRange(scriptTokens, transcriptTokens, first, middle, left, cut, result);
+    alignRange(scriptTokens, transcriptTokens, middle, last, cut, right, result);
+    return;
+  }
 
   const cols = n + 1;
   let prevRow = new Int32Array(cols);
@@ -38,22 +87,22 @@ export function alignTokenSequences(
     currRow[0] = i * GAP;
     const rowOffset = i * cols;
     trace[rowOffset] = DIR_UP;
-    const sTok = scriptTokens[i - 1];
+    const sTok = scriptTokens[first + i - 1];
 
     for (let j = 1; j <= n; j++) {
-      const tTok = transcriptTokens[j - 1];
+      const tTok = transcriptTokens[left + j - 1];
       const diag = (prevRow[j - 1] ?? 0) + (sTok && tTok ? scoreTokens(sTok, tTok) : MISMATCH);
       const up = (prevRow[j] ?? 0) + GAP;
-      const left = (currRow[j - 1] ?? 0) + GAP;
+      const across = (currRow[j - 1] ?? 0) + GAP;
 
-      if (diag >= up && diag >= left) {
+      if (diag >= up && diag >= across) {
         currRow[j] = diag;
         trace[rowOffset + j] = DIR_DIAG;
-      } else if (up >= left) {
+      } else if (up >= across) {
         currRow[j] = up;
         trace[rowOffset + j] = DIR_UP;
       } else {
-        currRow[j] = left;
+        currRow[j] = across;
         trace[rowOffset + j] = DIR_LEFT;
       }
     }
@@ -63,16 +112,15 @@ export function alignTokenSequences(
     currRow = tmp;
   }
 
-  const result = new Array<number | null>(m).fill(null);
   let i = m;
   let j = n;
   while (i > 0 || j > 0) {
     const dir = trace[i * cols + j];
     if (i > 0 && j > 0 && dir === DIR_DIAG) {
-      const sTok = scriptTokens[i - 1];
-      const tTok = transcriptTokens[j - 1];
+      const sTok = scriptTokens[first + i - 1];
+      const tTok = transcriptTokens[left + j - 1];
       if (sTok && tTok && scoreTokens(sTok, tTok) > 0) {
-        result[i - 1] = j - 1;
+        result[first + i - 1] = left + j - 1;
       }
       i--;
       j--;
@@ -83,5 +131,4 @@ export function alignTokenSequences(
     }
   }
 
-  return result;
 }

@@ -17,6 +17,13 @@ describe('align/normalize', () => {
 });
 
 describe('align/needleman', () => {
+  it('keeps the rightmost repeated match on a long exact suffix', () => {
+    const script = tokenizeText('xin '.repeat(5000));
+    expect(alignTokenSequences(script, [...script, ...script.slice(0, 1)])).toEqual(
+      script.map((_, i) => i + 1)
+    );
+  });
+
   it('aligns exact, partial, and mismatched lengths', () => {
     const script = tokenizeText('hello brave new world');
     const transcript = tokenizeText('hello new world');
@@ -52,4 +59,42 @@ describe('align/wordAligner', () => {
     expect(result.cues[1]?.end).toBe(2.8);
     expect(result.cues[2]?.unmatched).toBe(true);
   });
+});
+
+it('preserves full-matrix traceback across recursive splits, accents and ties', () => {
+  const vocabulary = ['da', 'đá', 'đa', 'test', 'đã'];
+  const tokens = (size: number, seed: number) => {
+    const words = Array.from({ length: size }, () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return vocabulary[seed % vocabulary.length];
+    });
+    return tokenizeText(words.join(' '));
+  };
+  for (const seed of [1, 2, 3, 4]) {
+    const a = tokens(410, seed);
+    const b = tokens(510, seed + 1);
+    const score = (i: number, j: number) => a[i]?.norm === b[j]?.norm ? 2 : a[i]?.ascii === b[j]?.ascii ? 1 : -1;
+    const matrix = Array.from({ length: a.length + 1 }, () => new Int32Array(b.length + 1));
+    const cell = (i: number, j: number) => matrix[i]?.[j] ?? 0;
+    for (const [i, row] of matrix.entries()) {
+      for (let j = 0; j <= b.length; j++) {
+        row[j] = i === 0 || j === 0 ? -i - j : Math.max(
+          cell(i - 1, j - 1) + score(i - 1, j - 1), cell(i - 1, j) - 1, cell(i, j - 1) - 1
+        );
+      }
+    }
+    const expected = new Array<number | null>(a.length).fill(null);
+    let i = a.length;
+    let j = b.length;
+    while (i > 0 && j > 0) {
+      const best = cell(i, j);
+      if (best === cell(i - 1, j - 1) + score(i - 1, j - 1)) {
+        i--;
+        j--;
+        if (score(i, j) > 0) expected[i] = j;
+      } else if (best === cell(i - 1, j) - 1) i--;
+      else j--;
+    }
+    expect(alignTokenSequences(a, b)).toEqual(expected);
+  }
 });

@@ -43,3 +43,12 @@ describe('state reducer', () => {
     expect(s.language).toBe('vietnamese');
   });
 });
+
+it('preserves timestamp and end-time ordering across late ASR chunks', () => {
+  const cue = (id: string, start: number, end: number) => ({ id, start, end, text: id });
+  const first = cue('first', 0, 2);
+  const state = reduce(initialState, { type: 'asr/chunk', cues: [first, cue('last', 4, 6)] });
+  const next = reduce(state, { type: 'asr/chunk', cues: [cue('late', 2, 4), cue('short', 0, 1)] });
+  expect(next.cuesHistory.present.map(c => c.id)).toEqual(['short', 'first', 'late', 'last']);
+  expect(next.cuesHistory.present[1]).toBe(first);
+});

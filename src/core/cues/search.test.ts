@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Cue } from '../types';
-import { findCueAt } from './search';
+import { findCueAt, indexCueEnds } from './search';
 
 const cues: readonly Cue[] = [
   { id: '1', start: 1.0, end: 3.0, text: 'One' },
@@ -13,6 +13,12 @@ describe('findCueAt', () => {
     expect(findCueAt(cues, 1.0)?.id).toBe('1');
     expect(findCueAt(cues, 6.2)?.id).toBe('2');
     expect(findCueAt(cues, 11.999)?.id).toBe('3');
+  });
+
+  it('finds an enclosing cue after shorter nested cues have ended', () => {
+    const nested = [{ id: 'outer', start: 0, end: 100, text: '' }, ...cues];
+    expect(findCueAt(nested, 15)?.id).toBe('outer');
+    expect(findCueAt(nested, 15, indexCueEnds(nested))?.id).toBe('outer');
   });
 
   it('returns null before first, in gaps, and at or after end', () => {

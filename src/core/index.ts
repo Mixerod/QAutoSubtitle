@@ -8,7 +8,7 @@ export { wordAligner } from './align/wordAligner';
 export { formatTime, parseTime } from './time/format';
 export type { TimeFormat } from './time/format';
 export { insertCue, removeCue, sortCues, updateCue, validateCue } from './cues/model';
-export { findCueAt } from './cues/search';
+export { findCueAt, indexCueEnds } from './cues/search';
 export { createHistory, pushHistory, redoHistory, undoHistory } from './cues/history';
 export type { History } from './cues/history';
 export { DEFAULT_STYLE_CONFIG, getPresetStyle } from './style/presets';

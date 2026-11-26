@@ -76,7 +76,15 @@ export function reduce(state: AppState, action: Action): AppState {
         asrProgressPct: action.pct,
       };
     case 'asr/chunk': {
-      const merged = sortCues([...state.cuesHistory.present, ...action.cues]);
+      const existing = state.cuesHistory.present;
+      let previous = existing[existing.length - 1];
+      const ordered = action.cues.every(cue => {
+        const valid = !previous || previous.start < cue.start || (previous.start === cue.start && previous.end <= cue.end);
+        previous = cue;
+        return valid;
+      });
+      const combined = existing.concat(action.cues);
+      const merged = ordered ? combined : sortCues(combined);
       const nextWords = action.words
         ? [...(state.words ?? []), ...action.words]
         : state.words;

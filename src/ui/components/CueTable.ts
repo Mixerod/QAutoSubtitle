@@ -1,9 +1,9 @@
-import { findCueAt, formatTime, parseTime, type Cue } from '../../core';
+import { findCueAt, indexCueEnds, formatTime, parseTime, type Cue } from '../../core';
 import type { Store } from '../../state';
 import { el } from '../dom';
 
 const VIRTUAL_THRESHOLD = 300;
-const ESTIMATED_ROW_HEIGHT = 56;
+
 const OVERSCAN = 8;
 
 export function createCueTable(
@@ -33,6 +33,11 @@ export function createCueTable(
   const toolbar = el('div', { class: 'cue-toolbar' }, searchInput, clearBtn);
   const listWrap = el('div', { class: 'cue-list-wrap', role: 'list' });
   const container = el('div', { class: 'tab-content' }, toolbar, listWrap);
+
+  let cueEnds = indexCueEnds(store.getState().cuesHistory.present);
+  store.subscribe(s => s.cuesHistory.present, cues => {
+    cueEnds = indexCueEnds(cues);
+  });
 
   let activeCueId: string | null = null;
   let lastScrolledCueId: string | null = null;
@@ -149,11 +154,60 @@ export function createCueTable(
     return cues.filter((c) => c.text.toLowerCase().includes(query));
   };
 
+  const spacer = el('div', { class: 'cue-spacer' });
+  const viewport = el('div', { class: 'cue-viewport' });
+  spacer.append(viewport);
+  let filtered: readonly Cue[] = [];
+  let rowHeight = 56;
+  let frame: number | null = null;
+  let windowStart = -1;
+  let windowEnd = -1;
+
+  const renderWindow = (): void => {
+    if (filtered.length <= VIRTUAL_THRESHOLD) return;
+    const top = listWrap.scrollTop;
+    const start = Math.max(0, Math.floor(top / rowHeight) - OVERSCAN);
+    const end = Math.min(filtered.length, Math.ceil((top + listWrap.clientHeight) / rowHeight) + OVERSCAN);
+    if (start === windowStart && end === windowEnd) return;
+    const refresh = windowStart === -1;
+    const previousStart = windowStart;
+    const previousEnd = windowEnd;
+    windowStart = start;
+    windowEnd = end;
+    viewport.style.top = `${start * rowHeight}px`;
+    if (refresh || end <= previousStart || start >= previousEnd) viewport.replaceChildren();
+    else {
+      for (let i = previousStart; i < start; i++) viewport.firstChild?.remove();
+      for (let i = previousEnd; i > end; i--) viewport.lastChild?.remove();
+    }
+    const before = document.createDocumentFragment();
+    const after = document.createDocumentFragment();
+    for (let i = start; i < end; i++) {
+      if (!refresh && i >= previousStart && i < previousEnd) continue;
+      const cue = filtered[i];
+      if (cue) (i < previousStart ? before : after).append(createRow(cue, i));
+    }
+    viewport.prepend(before);
+    viewport.append(after);
+  };
+
+  const resizeWindow = (): void => {
+    if (filtered.length <= VIRTUAL_THRESHOLD) return;
+    rowHeight = parseFloat(getComputedStyle(listWrap).getPropertyValue('--cue-row-height')) || 56;
+    spacer.style.height = `${filtered.length * rowHeight}px`;
+    renderWindow();
+  };
+
   const renderRows = (): void => {
     const s = store.getState();
-    const filtered = getFiltered();
-    listWrap.innerHTML = '';
-
+    filtered = getFiltered();
+    windowStart = -1;
+    if (filtered.length > VIRTUAL_THRESHOLD) {
+      if (listWrap.firstChild !== spacer) listWrap.replaceChildren(spacer);
+      resizeWindow();
+      return;
+    }
+    listWrap.replaceChildren();
     if (filtered.length === 0) {
       const emptyBox = el('div', { class: 'cue-empty' }, 'Chưa có transcript.');
       if (s.videoFile && s.cuesHistory.present.length === 0) {
@@ -175,42 +229,21 @@ export function createCueTable(
       return;
     }
 
-    const totalHeight = filtered.length * ESTIMATED_ROW_HEIGHT;
-    const spacer = el('div');
-    spacer.style.height = `${totalHeight}px`;
-    spacer.style.position = 'relative';
-
-    const viewport = el('div');
-    viewport.style.position = 'absolute';
-    viewport.style.left = '0';
-    viewport.style.right = '0';
-
-    const scrollTop = listWrap.scrollTop;
-    const viewHeight = listWrap.clientHeight || 500;
-    const startIdx = Math.max(0, Math.floor(scrollTop / ESTIMATED_ROW_HEIGHT) - OVERSCAN);
-    const endIdx = Math.min(
-      filtered.length,
-      Math.ceil((scrollTop + viewHeight) / ESTIMATED_ROW_HEIGHT) + OVERSCAN
-    );
-
-    viewport.style.top = `${startIdx * ESTIMATED_ROW_HEIGHT}px`;
-    for (let i = startIdx; i < endIdx; i++) {
-      const cue = filtered[i];
-      if (cue) viewport.append(createRow(cue, i));
-    }
-    spacer.append(viewport);
-    listWrap.append(spacer);
   };
 
   listWrap.addEventListener('scroll', () => {
-    if (getFiltered().length > VIRTUAL_THRESHOLD) {
-      renderRows();
+    if (filtered.length > VIRTUAL_THRESHOLD && frame === null) {
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        renderWindow();
+      });
     }
   });
+  new ResizeObserver(resizeWindow).observe(listWrap);
 
   const updateActiveHighlight = (timeSec: number): void => {
     const cues = store.getState().cuesHistory.present;
-    const found = findCueAt(cues, timeSec);
+    const found = findCueAt(cues, timeSec, cueEnds);
     const nextId = found?.id ?? null;
     if (nextId === activeCueId) return;
     activeCueId = nextId;
@@ -222,7 +255,14 @@ export function createCueTable(
 
     if (activeCueId && activeCueId !== lastScrolledCueId && store.getState().playing) {
       lastScrolledCueId = activeCueId;
-      const target = listWrap.querySelector<HTMLElement>(`[data-cue-id="${activeCueId}"]`);
+      if (found && filtered.length > VIRTUAL_THRESHOLD) {
+        const index = filtered.indexOf(found);
+        if (index >= 0 && (index < windowStart || index >= windowEnd)) {
+          listWrap.scrollTop = Math.max(0, index * rowHeight - listWrap.clientHeight / 2);
+          renderWindow();
+        }
+      }
+      const target = listWrap.querySelector<HTMLElement>(`[data-cue-id="${CSS.escape(activeCueId)}"]`);
       target?.scrollIntoView({ block: 'center', behavior: 'auto' });
     }
   };

@@ -699,3 +699,46 @@ textarea {
   color: var(--danger);
   font-weight: 500;
 }
+
+.cue-list-wrap {
+  --cue-row-height: 56px;
+}
+
+.cue-spacer {
+  position: relative;
+}
+
+.cue-viewport {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.cue-viewport .cue-row {
+  height: var(--cue-row-height);
+}
+
+@media (max-width: 1450px) {
+  .cue-list-wrap {
+    --cue-row-height: 116px;
+  }
+
+  .cue-row {
+    grid-template-columns: 28px 96px minmax(96px, 1fr);
+    gap: 4px;
+  }
+
+  .cue-text-input {
+    grid-column: 1 / -1;
+    height: 32px;
+  }
+
+  .cue-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 959px) {
+  .cue-list-wrap {
+    --cue-row-height: 128px;
+  }
+}
