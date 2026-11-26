@@ -6,7 +6,15 @@ Mỗi khi agent mắc lỗi khi code/build/test, hoặc nhận góp ý sửa sai
 
 ## Danh sách lỗi
 
-_(Chưa có — dự án mới khởi tạo.)_
+### ERR-001: GitHub Actions Linux lỗi `npm ci` do `onnxruntime-node` tải CUDA binary (404)
+- **Ngày:** 2026-11-26
+- **Milestone:** M4 (Deploy GitHub Pages)
+- **Loại:** thiếu kiểm chứng CI sau push
+- **Chi phí làm lại:** sửa vài dòng
+- **Lần gặp:** 1
+- **Nguyên nhân:** Trên runner `ubuntu-latest` (Linux x64), postinstall của `onnxruntime-node` (kéo theo `@huggingface/transformers`) tự tải `onnxruntime-linux-x64-gpu-1.21.0.tgz` và bị 404. Ngoài ra agent báo link GitHub Pages trước khi chờ workflow chạy xong.
+- **Cách phòng tránh / Máy kiểm:** Đặt `ONNXRUNTIME_NODE_INSTALL_CUDA: skip` trong `.github/workflows/deploy.yml` và luôn kiểm tra `gh run watch` + HTTP 200 trên URL thật trước khi báo deploy xong.
+- **Trạng thái:** Đang theo dõi
 
 ### Mẫu ghi lỗi
 ```markdown
