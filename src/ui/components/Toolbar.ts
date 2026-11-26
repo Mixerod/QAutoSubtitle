@@ -1,6 +1,7 @@
 import type { ModelId } from '../../core';
 import type { Store } from '../../state';
 import { el } from '../dom';
+import { showDialog } from './Dialog';
 
 const MODEL_OPTIONS: readonly { id: ModelId; label: string }[] = [
   { id: 'whisper-tiny', label: 'Tiny · 44 MB' },
@@ -72,10 +73,21 @@ export function createToolbar(
   ) as HTMLButtonElement;
 
   actionBtn.addEventListener('click', () => {
-    const status = store.getState().asrStatus;
+    const state = store.getState();
+    const status = state.asrStatus;
     const busy = status === 'decoding' || status === 'loading' || status === 'transcribing';
     if (busy) {
       store.dispatch({ type: 'asr/cancel' });
+    } else if (state.cuesHistory.present.length > 0) {
+      showDialog({
+        title: 'Nhận dạng lại video?',
+        body: 'Thao tác này sẽ thay thế toàn bộ phụ đề và kết quả căn chỉnh hiện có.',
+        confirmLabel: 'Nhận dạng lại',
+        cancelLabel: 'Hủy',
+        onConfirm: () => {
+          store.dispatch({ type: 'asr/start' });
+        },
+      });
     } else {
       store.dispatch({ type: 'asr/start' });
     }

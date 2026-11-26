@@ -1,7 +1,14 @@
 import type { AppError, Cue, ModelId, StyleConfig, StylePreset, Word } from '../core';
 
 export type Action =
-  | { readonly type: 'video/loaded'; readonly file: File; readonly url: string; readonly duration: number }
+  | {
+      readonly type: 'video/loaded';
+      readonly file: File;
+      readonly url: string;
+      readonly duration: number;
+      readonly width?: number;
+      readonly height?: number;
+    }
   | { readonly type: 'video/error'; readonly error: AppError }
   | { readonly type: 'model/select'; readonly modelId: ModelId }
   | { readonly type: 'language/select'; readonly language: string }
@@ -37,4 +44,9 @@ export type Action =
       readonly savedAt: number;
     }
   | { readonly type: 'storage/saved'; readonly savedAt: number }
-  | { readonly type: 'storage/cleared' };
+  | { readonly type: 'storage/cleared' }
+  | { readonly type: 'burn/start' }
+  | { readonly type: 'burn/progress'; readonly status: 'loading' | 'burning'; readonly pct: number }
+  | { readonly type: 'burn/done' }
+  | { readonly type: 'burn/cancel' }
+  | { readonly type: 'burn/failed'; readonly error: AppError };

@@ -3,6 +3,8 @@ export type { ErrorCode } from './errors';
 export type { Cue, ModelId, StyleConfig, StylePreset, Word } from './types';
 export type { ExportMeta, Exporter } from './export/exporter';
 export { EXPORTERS, getExporter } from './export/registry';
+export { formatAss } from './export/ass';
+export type { VideoDimensions } from './export/ass';
 export type { AlignInput, AlignResult, Aligner } from './align/aligner';
 export { wordAligner } from './align/wordAligner';
 export { formatTime, parseTime } from './time/format';

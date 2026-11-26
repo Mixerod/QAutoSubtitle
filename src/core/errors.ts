@@ -9,7 +9,10 @@ export type ErrorCode =
   | 'TRANSCRIBE_CANCELLED'
   | 'CUE_INVALID'
   | 'ALIGN_NO_WORDS'
-  | 'STORAGE_UNAVAILABLE';
+  | 'STORAGE_UNAVAILABLE'
+  | 'FFMPEG_LOAD_FAILED'
+  | 'BURN_FAILED'
+  | 'BURN_CANCELLED';
 
 export class AppError extends Error {
   constructor(

@@ -23,8 +23,12 @@ export function reduce(state: AppState, action: Action): AppState {
         videoFile: action.file,
         videoUrl: action.url,
         duration: action.duration,
+        videoWidth: action.width ?? 0,
+        videoHeight: action.height ?? 0,
         asrStatus: 'idle',
         asrProgressPct: 0,
+        burnStatus: 'idle',
+        burnProgressPct: 0,
         cuesHistory: createHistory<readonly Cue[]>([]),
         words: null,
         currentTime: 0,
@@ -250,6 +254,37 @@ export function reduce(state: AppState, action: Action): AppState {
       return {
         ...state,
         lastSavedAt: null,
+      };
+    case 'burn/start':
+      return {
+        ...state,
+        burnStatus: 'loading',
+        burnProgressPct: 0,
+        error: null,
+      };
+    case 'burn/progress':
+      return {
+        ...state,
+        burnStatus: action.status,
+        burnProgressPct: action.pct,
+      };
+    case 'burn/done':
+      return {
+        ...state,
+        burnStatus: 'done',
+        burnProgressPct: 100,
+      };
+    case 'burn/cancel':
+      return {
+        ...state,
+        burnStatus: 'idle',
+        burnProgressPct: 0,
+      };
+    case 'burn/failed':
+      return {
+        ...state,
+        burnStatus: 'error',
+        error: action.error,
       };
   }
 }

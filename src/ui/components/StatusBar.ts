@@ -67,6 +67,10 @@ export function createStatusBar(
       statusText.textContent = `Đang tải mô hình ${s.asrProgressPct}%`;
     } else if (s.asrStatus === 'transcribing') {
       statusText.textContent = `Đang nhận dạng ${s.asrProgressPct}%`;
+    } else if (s.burnStatus === 'loading') {
+      statusText.textContent = `Đang tải bộ mã hóa ${s.burnProgressPct}%`;
+    } else if (s.burnStatus === 'burning') {
+      statusText.textContent = `Đang đốt phụ đề ${s.burnProgressPct}%`;
     } else {
       statusText.textContent = 'Sẵn sàng';
     }
@@ -88,6 +92,8 @@ export function createStatusBar(
   store.subscribe((s) => s.videoUrl, sync);
   store.subscribe((s) => s.asrStatus, sync);
   store.subscribe((s) => s.asrProgressPct, sync);
+  store.subscribe((s) => s.burnStatus, sync);
+  store.subscribe((s) => s.burnProgressPct, sync);
   store.subscribe((s) => s.asrBackend, sync);
   store.subscribe((s) => s.error, sync);
   store.subscribe((s) => s.dirty, sync);

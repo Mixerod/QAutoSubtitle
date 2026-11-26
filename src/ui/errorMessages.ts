@@ -45,6 +45,15 @@ const ERROR_MAP: Record<ErrorCode, ErrorDisplay> = {
   STORAGE_UNAVAILABLE: {
     text: 'Không thể lưu cục bộ trên trình duyệt này',
   },
+  FFMPEG_LOAD_FAILED: {
+    text: 'Không tải được bộ mã hóa video. Kiểm tra mạng và thử lại',
+  },
+  BURN_FAILED: {
+    text: 'Không xuất được video MP4. Thử lại với file ngắn hơn',
+  },
+  BURN_CANCELLED: {
+    text: 'Đã hủy xuất video MP4',
+  },
 };
 
 export function getErrorDisplay(code: ErrorCode): ErrorDisplay {

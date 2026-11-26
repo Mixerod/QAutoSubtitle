@@ -11,16 +11,21 @@ import {
 } from '../core';
 
 export type AsrStatus = 'idle' | 'decoding' | 'loading' | 'transcribing' | 'done' | 'error';
+export type BurnStatus = 'idle' | 'loading' | 'burning' | 'done' | 'error';
 
 export interface AppState {
   readonly videoFile: File | null;
   readonly videoUrl: string | null;
   readonly duration: number;
+  readonly videoWidth: number;
+  readonly videoHeight: number;
   readonly modelId: ModelId;
   readonly language: string;
   readonly asrStatus: AsrStatus;
   readonly asrBackend: 'webgpu' | 'wasm' | 'unknown';
   readonly asrProgressPct: number;
+  readonly burnStatus: BurnStatus;
+  readonly burnProgressPct: number;
   readonly cuesHistory: History<readonly Cue[]>;
   readonly words: readonly Word[] | null;
   readonly style: StyleConfig;
@@ -38,11 +43,15 @@ export const initialState: AppState = {
   videoFile: null,
   videoUrl: null,
   duration: 0,
+  videoWidth: 0,
+  videoHeight: 0,
   modelId: 'whisper-small',
   language: 'english',
   asrStatus: 'idle',
   asrBackend: 'unknown',
   asrProgressPct: 0,
+  burnStatus: 'idle',
+  burnProgressPct: 0,
   cuesHistory: createHistory<readonly Cue[]>([]),
   words: null,
   style: DEFAULT_STYLE_CONFIG,

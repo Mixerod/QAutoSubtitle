@@ -631,6 +631,37 @@ textarea {
   color: var(--text-2);
 }
 
+.export-burn-section {
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.export-progress {
+  width: 100%;
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+  display: none;
+}
+
+.export-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 150ms linear;
+}
+
 .align-panel {
   flex: 1;
   min-height: 0;

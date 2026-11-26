@@ -13,7 +13,7 @@ Theo dõi tiến độ theo thứ tự bắt buộc **M0 → M5** (M6 tùy chọ
 | **M3** | `core/export/*` (TXT plain, TXT timed, SRT, VTT), `ExportPanel` | ✅ Hoàn tất | `verify` (32 Vitest pass, 0 circular), Playwright `m3.spec.ts` pass (SRT BOM download, empty disabled state) |
 | **M4** | `vite.config.ts` (`base: './'`, `vite-plugin-singlefile`) + `.github/workflows/deploy.yml` | ✅ Hoàn tất | `dist/index.html` (`56.67 kB`), `dist/worker-*.js` (`58.46 MB` — dùng cho GitHub Pages) |
 | **M5** | `core/align/*` (`normalize`, `needleman` TypedArray, `wordAligner`), `AlignPanel`, `align/*` actions | ✅ Hoàn tất | `verify` (37 Vitest pass, 0 circular), Playwright `m5.spec.ts` pass |
-| **M6 (Tùy chọn)** | F9 Đốt phụ đề vào MP4 (`ffmpeg.wasm`) | ⏳ Để sau | Chỉ làm sau khi spike `ffmpeg.wasm` 1 phút pass trên Chrome |
+| **M6 (Tùy chọn)** | F9 Đốt phụ đề vào MP4 (`ffmpeg.wasm`) + xác nhận chống mất transcript khi bấm lại Nhận dạng | ✅ Hoàn tất | Spike `docs/spikes/M6-ffmpeg-burn.md` pass (`libass`, `31.3s` trên clip `43.26s`, `+156.7 MB` RAM); `verify` (48 Vitest, 0 circular), 9 Playwright E2E pass, `dist/index.html` build sạch |
 
 ## Việc cần làm ngay tiếp theo
 1. Commit và push toàn bộ code lên repo public `https://github.com/Mixerod/QAutoSubtitle` (khi người dùng yêu cầu) để kích hoạt GitHub Pages deploy tự động.

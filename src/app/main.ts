@@ -1,5 +1,6 @@
 import { AppError } from '../core';
 import { FakeTranscriber, WorkerTranscriber } from '../services/asr';
+import { FfmpegVideoBurner, clearFfmpegCache } from '../services/ffmpeg';
 import { IndexedDbKvStore, clearModelCache, createAutosave } from '../services/storage';
 import { createVideoUrl, revokeVideoUrl } from '../services/video';
 import { createEffects, createStore } from '../state';
@@ -17,8 +18,20 @@ if (root) {
     ? new FakeTranscriber()
     : new WorkerTranscriber();
 
+  const downloadBlob = (blob: Blob, filename: string): void => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   let storeRef: ReturnType<typeof createStore> | null = null;
-  const effects = createEffects(transcriber);
+  const burner = new FfmpegVideoBurner();
+  const effects = createEffects(transcriber, burner, downloadBlob);
   const store = createStore(undefined, effects);
   storeRef = store;
 
@@ -70,7 +83,14 @@ if (root) {
       revokeVideoUrl(currentObjectUrl);
       currentObjectUrl = nextUrl;
       const duration = Number.isFinite(probe.duration) ? probe.duration : 0;
-      storeRef?.dispatch({ type: 'video/loaded', file, url: nextUrl, duration });
+      storeRef?.dispatch({
+        type: 'video/loaded',
+        file,
+        url: nextUrl,
+        duration,
+        width: probe.videoWidth,
+        height: probe.videoHeight,
+      });
     };
 
     const onErr = (): void => {
@@ -87,7 +107,7 @@ if (root) {
   };
 
   const onClearStorage = (): void => {
-    void autosave.clear().then(() => clearModelCache()).then(() => {
+    void autosave.clear().then(() => Promise.all([clearModelCache(), clearFfmpegCache()])).then(() => {
       store.dispatch({ type: 'storage/cleared' });
     }).catch(storageFailed);
   };

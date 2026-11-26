@@ -3,7 +3,7 @@
 Trạng thái vận hành hiện tại của dự án. Đọc đầu mỗi phiên cùng `AGENTS.md`.
 
 ## 1. Trạng thái hiện tại
-- **Giai đoạn:** Đã hoàn tất **M0 → M5** (đầy đủ tính năng v1 + GitHub Pages CI workflow). Chưa commit/push lên `https://github.com/Mixerod/QAutoSubtitle`.
+- **Giai đoạn:** Đã hoàn tất **M0 → M6** (đầy đủ tính năng v1 + đốt phụ đề cứng MP4 bằng `ffmpeg.wasm` + xác nhận chống ghi đè khi bấm lại `Nhận dạng` + GitHub Pages CI workflow). Chưa commit/push lên `https://github.com/Mixerod/QAutoSubtitle`.
 - **Môi trường máy hiện tại (đã kiểm 2026-11-26):**
   - OS: Windows
   - Node: `v24.15.0`

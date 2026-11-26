@@ -66,17 +66,81 @@ export function createExportPanel(store: Store): HTMLElement {
   ) as HTMLButtonElement;
   downloadBtn.addEventListener('click', () => downloadExport(store, selectedId));
 
-  const panel = el('div', { class: 'export-panel' }, list, reasonEl, downloadBtn);
+  const burnHeading = el('div', { class: 'export-section-title' }, 'Xuất video MP4 (đốt phụ đề)');
+  const burnWarning = el(
+    'div',
+    { class: 'style-warning' },
+    'Video sẽ được mã hóa lại, chất lượng có thể thay đổi'
+  );
+  const burnProgressBar = el('div', { class: 'export-progress-bar' });
+  const burnProgressWrap = el('div', { class: 'export-progress' }, burnProgressBar);
+  const burnStatusEl = el('div', { class: 'export-reason' }, '');
+  const burnBtn = el(
+    'button',
+    { type: 'button', class: 'btn' },
+    'Xuất MP4'
+  ) as HTMLButtonElement;
+
+  burnBtn.addEventListener('click', () => {
+    const bs = store.getState().burnStatus;
+    if (bs === 'loading' || bs === 'burning') {
+      store.dispatch({ type: 'burn/cancel' });
+    } else {
+      store.dispatch({ type: 'burn/start' });
+    }
+  });
+
+  const burnSection = el(
+    'div',
+    { class: 'export-burn-section' },
+    burnHeading,
+    burnWarning,
+    burnProgressWrap,
+    burnStatusEl,
+    burnBtn
+  );
+
+  const panel = el('div', { class: 'export-panel' }, list, reasonEl, downloadBtn, burnSection);
 
   const sync = (): void => {
-    const hasContent = store
-      .getState()
-      .cuesHistory.present.some((c) => c.text.trim().length > 0);
+    const s = store.getState();
+    const hasContent = s.cuesHistory.present.some((c) => c.text.trim().length > 0);
+    const hasVideo = s.videoFile !== null;
+    const burning = s.burnStatus === 'loading' || s.burnStatus === 'burning';
+
     downloadBtn.disabled = !hasContent;
     reasonEl.style.display = hasContent ? 'none' : 'block';
+
+    burnBtn.textContent = burning ? 'Hủy' : 'Xuất MP4';
+    burnBtn.disabled = !burning && (!hasContent || !hasVideo);
+    burnProgressWrap.style.display = burning ? 'block' : 'none';
+    burnProgressBar.style.width = burning ? `${s.burnProgressPct}%` : '0%';
+
+    if (s.burnStatus === 'loading') {
+      burnStatusEl.style.display = 'block';
+      burnStatusEl.textContent = `Đang tải bộ mã hóa ${s.burnProgressPct}%`;
+    } else if (s.burnStatus === 'burning') {
+      burnStatusEl.style.display = 'block';
+      burnStatusEl.textContent = `Đang đốt phụ đề ${s.burnProgressPct}%`;
+    } else if (s.burnStatus === 'done') {
+      burnStatusEl.style.display = 'block';
+      burnStatusEl.textContent = 'Đã xuất xong video MP4';
+    } else if (!hasVideo) {
+      burnStatusEl.style.display = 'block';
+      burnStatusEl.textContent = 'Chưa có video.';
+    } else if (!hasContent) {
+      burnStatusEl.style.display = 'block';
+      burnStatusEl.textContent = 'Chưa có nội dung.';
+    } else {
+      burnStatusEl.style.display = 'none';
+      burnStatusEl.textContent = '';
+    }
   };
 
   store.subscribe((s) => s.cuesHistory.present, sync);
+  store.subscribe((s) => s.videoFile, sync);
+  store.subscribe((s) => s.burnStatus, sync);
+  store.subscribe((s) => s.burnProgressPct, sync);
   sync();
 
   return panel;
