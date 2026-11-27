@@ -25,3 +25,11 @@ Trước khi trả lời hoàn thành bất kỳ đầu việc nào, xác nhận
 - [ ] Không có comment trong code, không có `any`, không có emoji/AI slop trong UI.
 - [ ] Đã cập nhật `docs/tasks/ROADMAP.md` và `.agents/memory/MEMORY.md` (nếu có thay đổi trạng thái/quyết định).
 - [ ] Nếu có lỗi agent hoặc góp ý của người dùng trong phiên: đã ghi vào `docs/kb/agent-errors.md`.
+
+## GitHub Actions — giữ quota (27/11/2026: artifact dồn lại, GitHub báo dùng 90% dung lượng miễn phí)
+
+- **Chạy cổng ở máy và xanh rồi mới push.** Không push để xem CI báo gì.
+- Gom commit, push một lần cho một phần việc xong; không push sau mỗi commit nhỏ.
+- CI đỏ ⇒ đọc log, tái hiện và sửa ở máy cho xanh rồi mới push lại. Không push thử liên tiếp.
+- Commit chỉ sửa tài liệu ⇒ thêm `[skip ci]` vào message.
+- Mọi step upload artifact phải có `retention-days` ≤ 3. Tăng số này, thêm workflow / `schedule` / matrix mới ⇒ HỎI user trước.
